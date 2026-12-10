@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { AlertIcon, ArrowRightIcon } from "@/components/icons";
@@ -22,7 +21,6 @@ function validateClient(name: string, email: string, password: string, confirm: 
 }
 
 export function RegisterForm() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,8 +52,8 @@ export function RegisterForm() {
         setBusy(false);
         return;
       }
-      router.push("/dashboard");
-      router.refresh();
+      window.location.assign("/dashboard");
+      return;
     } catch {
       setError("Unable to create account. Try again.");
       setBusy(false);

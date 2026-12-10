@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { AlertIcon, ArrowRightIcon } from "@/components/icons";
@@ -10,7 +9,6 @@ const inputClass =
   "h-11 w-full rounded-lg border border-line-strong bg-sheet px-3.5 text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:ring-[3px] focus:ring-accent/15";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,12 +22,19 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Sign in failed");
-      router.push("/dashboard");
-      router.refresh();
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        throw new Error(
+          typeof data?.error === "string" && data.error.length < 200
+            ? data.error
+            : "Sign in failed",
+        );
+      }
+      // Full navigation so the new httpOnly cookie is always sent to middleware on /dashboard.
+      window.location.assign("/dashboard");
+      return;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign in failed");
       setBusy(false);

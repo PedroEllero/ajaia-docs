@@ -4,29 +4,11 @@ import path from "path";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-/**
- * Resolve seed.db candidates. NFT / output tracing often misses dynamic
- * path.join(...); keep a literal "prisma/seed.db" segment for the tracer,
- * and also try absolute layouts Vercel may use.
- */
-function findSeedDatabase(): string | null {
-  const candidates = [
-    path.join(process.cwd(), "prisma", "seed.db"),
-    path.join(process.cwd(), "prisma/seed.db"),
-    path.resolve("prisma/seed.db"),
-    path.join(__dirname, "..", "..", "prisma", "seed.db"),
-    path.join(__dirname, "..", "..", "..", "prisma", "seed.db"),
-  ];
-  for (const candidate of candidates) {
-    try {
-      if (fs.existsSync(candidate) && fs.statSync(candidate).size > 0) {
-        return candidate;
-      }
-    } catch {
-      // try next
-    }
-  }
-  return null;
+/** Bundled demo DB — path must stay statically scoped for Turbopack file tracing. */
+const SEED_RELATIVE = path.join("prisma", "seed.db");
+
+function seedDatabasePath(): string {
+  return path.join(process.cwd(), SEED_RELATIVE);
 }
 
 function resolveDatabaseUrl(): string {
@@ -39,20 +21,26 @@ function resolveDatabaseUrl(): string {
 
   // On Vercel, filesystem is read-only except /tmp. Copy bundled seed DB once per instance.
   const tmpDb = "/tmp/ajaia-docs.db";
+  const seedDb = seedDatabasePath();
 
-  if (!fs.existsSync(tmpDb) || fs.statSync(tmpDb).size === 0) {
-    const seedDb = findSeedDatabase();
-    if (!seedDb) {
+  const tmpMissingOrEmpty =
+    !fs.existsSync(/*turbopackIgnore: true*/ tmpDb) ||
+    fs.statSync(/*turbopackIgnore: true*/ tmpDb).size === 0;
+
+  if (tmpMissingOrEmpty) {
+    const seedOk =
+      fs.existsSync(/*turbopackIgnore: true*/ seedDb) &&
+      fs.statSync(/*turbopackIgnore: true*/ seedDb).size > 0;
+    if (!seedOk) {
       console.error(
         "[prisma] seed.db missing from serverless bundle. Check outputFileTracingIncludes.",
       );
       throw new Error("Demo database (prisma/seed.db) is not available in this deployment.");
     }
-    fs.copyFileSync(seedDb, tmpDb);
+    fs.copyFileSync(/*turbopackIgnore: true*/ seedDb, /*turbopackIgnore: true*/ tmpDb);
     console.info(`[prisma] copied seed database from ${seedDb} → ${tmpDb}`);
   }
 
-  // Absolute file URL for SQLite on Linux.
   return `file:${tmpDb}`;
 }
 
