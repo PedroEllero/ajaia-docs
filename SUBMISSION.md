@@ -8,9 +8,9 @@ Google Drive folder should contain the items below.
 - [x] `README.md` — local setup and run
 - [x] `ARCHITECTURE.md` — stack, data model, tradeoffs
 - [x] `AI_WORKFLOW.md` — tools, accept/reject, verification
-- [ ] Live product URL — **TBD** (fill after Vercel deploy)
+- [x] Live product URL — https://ajaia-docs-webview.vercel.app
 - [ ] `WALKTHROUGH_URL.txt` — **TBD** (3–5 min unlisted Loom or YouTube)
-- [ ] `LIVE_URL.txt` — **TBD** (production deploy link)
+- [x] `LIVE_URL.txt` — https://ajaia-docs-webview.vercel.app
 - [ ] Screenshots / GIF — optional if the video is clear
 - [ ] This file, with live URL and walkthrough filled in
 
@@ -18,9 +18,9 @@ Omit `node_modules/`, `.env` (secrets), and the sibling `context/` workspace unl
 
 ## Live URL
 
-TBD — paste the Vercel URL here after deploy.
+https://ajaia-docs-webview.vercel.app
 
-Until then, reviewers can run locally (see README).
+Reviewers can also run locally (see README).
 
 ## Walkthrough
 
