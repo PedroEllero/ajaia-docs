@@ -30,7 +30,7 @@ Cover: main flow, what works end to end, intentional cuts, key implementation de
 
 ## Reviewer credentials
 
-Password for all: **`password123`** (README / this file only — not shown on `/login`). Login quick-fill stays the four walkthrough accounts.
+Password for all: **`password123`** (README / this file only — `/login` only says demo accounts are in the README).
 
 | Email | Role in demo |
 |-------|----------------|

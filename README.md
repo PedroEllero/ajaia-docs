@@ -31,7 +31,7 @@ Prisma uses a local SQLite file (`prisma/dev.db`). No Docker or Postgres require
 
 ### Seeded accounts
 
-Password for **all** seeded users: `password123` (listed here and in `SUBMISSION.md` only — the login page does not show passwords). The login quick-fill chips stay the four walkthrough accounts; extra emails are for share autocomplete.
+Password for **all** seeded users: `password123` (listed here and in `SUBMISSION.md` only — the login page does **not** list demo accounts or passwords; it points reviewers to this README). Extra emails below are for share autocomplete demos (`alex` / `alan` prefixes).
 
 | Email | Persona / seed |
 |-------|----------------|
@@ -132,7 +132,7 @@ Out of scope for the timebox (assignment non-goals). Depth over a 4–6h Yjs + C
 - Comments, version history, folders
 - `.docx` import; TipTap Link / Image (URL sinks) — not added
 - In-app LLM features
-- Public signup / OAuth (seeded users only)
+- OAuth / SSO (optional self-register exists for demo; production would use SSO)
 
 **XSS boundary:** TipTap’s schema is not a sanitizer. Document HTML is allowlisted on write (`sanitizeDocumentHtml`); the editor never uses `dangerouslySetInnerHTML`.
 
