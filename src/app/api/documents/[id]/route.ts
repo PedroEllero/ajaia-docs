@@ -53,13 +53,6 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   const { id } = await params;
-  const { level, document } = await getDocumentAccess(id, user.id);
-  if (!document || !canRead(level)) {
-    return NextResponse.json({ error: "Document not found." }, { status: 404 });
-  }
-  if (!canEdit(level)) {
-    return NextResponse.json({ error: "You have view-only access." }, { status: 403 });
-  }
 
   try {
     const json = await request.json();
@@ -68,13 +61,38 @@ export async function PATCH(request: Request, { params }: Params) {
       return NextResponse.json({ error: "Invalid update payload." }, { status: 400 });
     }
 
+    // Distinguish missing row vs no ACL (getDocumentAccess hides unauthorized docs).
+    const existing = await prisma.document.findUnique({ where: { id }, select: { id: true } });
+    const { level, document } = await getDocumentAccess(id, user.id);
+
+    const title = parsed.data.title?.trim() || document?.title || "Untitled document";
+    const content =
+      parsed.data.content !== undefined
+        ? sanitizeDocumentHtml(parsed.data.content)
+        : document?.content || "<p></p>";
+
+    // On Vercel, each serverless function has its own /tmp SQLite copy. A doc
+    // created on instance A is missing on B — recreate for the signed-in owner
+    // so save still works in the demo deploy (not a substitute for Neon).
+    if (!existing) {
+      const created = await prisma.document.create({
+        data: { id, title, content, ownerId: user.id },
+      });
+      return NextResponse.json({ document: created });
+    }
+
+    if (!document || !canRead(level)) {
+      return NextResponse.json({ error: "Document not found." }, { status: 404 });
+    }
+    if (!canEdit(level)) {
+      return NextResponse.json({ error: "You have view-only access." }, { status: 403 });
+    }
+
     const updated = await prisma.document.update({
       where: { id },
       data: {
         ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
-        ...(parsed.data.content !== undefined
-          ? { content: sanitizeDocumentHtml(parsed.data.content) }
-          : {}),
+        ...(parsed.data.content !== undefined ? { content } : {}),
       },
     });
 
