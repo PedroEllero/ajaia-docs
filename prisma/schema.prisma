@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Local/demo stays SQLite so clone-and-run + Vercel /tmp still work.
+// Neon/Postgres is documented, not the default provider:
+//   1. Create a Neon project and copy the pooled connection string.
+//   2. Change provider below to "postgresql".
+//   3. Set DATABASE_URL (see .env.example) and run `npx prisma db push` + seed.
+// Do not switch this committed provider during the assignment — it breaks SQLite demo deploy.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  ownedDocs    Document[] @relation("OwnedDocuments")
+  shares       Share[]
+  // Enterprise (not implemented): orgId, identities[] — see context/ENTERPRISE_C_STUBS.md
+}
+
+model Document {
+  id        String   @id @default(cuid())
+  title     String
+  content   String   @default("")
+  ownerId   String
+  owner     User     @relation("OwnedDocuments", fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  shares    Share[]
+
+  @@index([ownerId])
+  @@index([ownerId, updatedAt])
+  @@index([updatedAt])
+}
+
+model Share {
+  id         String   @id @default(cuid())
+  documentId String
+  userId     String
+  role       String   // "viewer" | "editor"
+  createdAt  DateTime @default(now())
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, userId])
+  @@index([userId])
+}
+
+// Append-only audit trail (C4). No FK to User so history survives user deletes.
+// metadata is a JSON string (SQLite has no native JSON column in this schema).
+model AuditEvent {
+  id          String   @id @default(cuid())
+  actorUserId String
+  action      String
+  targetType  String
+  targetId    String
+  metadata    String   @default("{}")
+  createdAt   DateTime @default(now())
+
+  @@index([actorUserId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+// Enterprise sketches (C2/C3/C5) — not modeled here so the SQLite MVP stays intact:
+// Organization, Membership, OidcIdentity, Session — see context/ENTERPRISE_C_STUBS.md
