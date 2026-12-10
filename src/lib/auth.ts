@@ -5,10 +5,19 @@ import { prisma } from "./prisma";
 
 const COOKIE_NAME = "ajaia_session";
 
+export class AuthConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AuthConfigError";
+  }
+}
+
 function getSecret() {
   const secret = process.env.SESSION_SECRET;
-  if (!secret) {
-    throw new Error("SESSION_SECRET is not set");
+  if (!secret || !secret.trim()) {
+    throw new AuthConfigError(
+      "SESSION_SECRET is not set. Add it in Vercel → Project → Settings → Environment Variables, then redeploy.",
+    );
   }
   return new TextEncoder().encode(secret);
 }

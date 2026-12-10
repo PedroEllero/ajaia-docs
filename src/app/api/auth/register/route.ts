@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { logAudit } from "@/lib/audit";
-import { createSession, hashPassword } from "@/lib/auth";
+import { AuthConfigError, createSession, hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createMemoryRateLimiter, getClientIp } from "@/lib/rate-limit";
 import { rejectIfDisallowedOrigin } from "@/lib/request-origin";
@@ -104,6 +104,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ user }, { status: 201 });
   } catch (error) {
     console.error("register failed", error);
+    if (error instanceof AuthConfigError) {
+      return NextResponse.json({ error: error.message }, { status: 503 });
+    }
     return NextResponse.json({ error: "Unable to create account." }, { status: 500 });
   }
 }

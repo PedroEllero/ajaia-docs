@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
-import { authenticate, createSession } from "@/lib/auth";
+import { AuthConfigError, authenticate, createSession } from "@/lib/auth";
 import { getClientIp, loginRateLimiter } from "@/lib/rate-limit";
 import { rejectIfDisallowedOrigin } from "@/lib/request-origin";
 
@@ -53,6 +53,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ user });
   } catch (error) {
     console.error(error);
+    if (error instanceof AuthConfigError) {
+      return NextResponse.json({ error: error.message }, { status: 503 });
+    }
     return NextResponse.json({ error: "Unable to sign in." }, { status: 500 });
   }
 }

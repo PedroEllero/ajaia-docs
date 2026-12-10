@@ -22,8 +22,14 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Bundle the demo SQLite DB into every serverless function that may open Prisma.
+  // Without this, /tmp copy finds nothing and auth returns 500 on Vercel.
   outputFileTracingIncludes: {
+    "/*": ["./prisma/seed.db"],
     "/api/**/*": ["./prisma/seed.db"],
+    "/api/auth/**/*": ["./prisma/seed.db"],
+    "/login": ["./prisma/seed.db"],
+    "/register": ["./prisma/seed.db"],
     "/dashboard/**/*": ["./prisma/seed.db"],
     "/documents/**/*": ["./prisma/seed.db"],
   },
