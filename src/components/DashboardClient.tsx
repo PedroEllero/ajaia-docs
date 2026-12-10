@@ -14,6 +14,7 @@ import {
   UploadIcon,
   XIcon,
 } from "@/components/icons";
+import { writeDocumentCache } from "@/components/DocumentLoader";
 import { importFileRejection } from "@/lib/import-file";
 
 type DocItem = {
@@ -88,8 +89,15 @@ export function DashboardClient({ userName, userEmail, owned, shared }: Props) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not create document");
+      writeDocumentCache({
+        id: data.document.id,
+        title: data.document.title,
+        content: data.document.content || "<p></p>",
+        access: "owner",
+        ownerName: userName,
+        updatedAt: data.document.updatedAt || new Date().toISOString(),
+      });
       router.push(`/documents/${data.document.id}`);
-      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create document");
       setPending(null);
@@ -112,8 +120,15 @@ export function DashboardClient({ userName, userEmail, owned, shared }: Props) {
       const res = await fetch("/api/documents/import", { method: "POST", body: form });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Import failed");
+      writeDocumentCache({
+        id: data.document.id,
+        title: data.document.title,
+        content: data.document.content || "<p></p>",
+        access: "owner",
+        ownerName: userName,
+        updatedAt: data.document.updatedAt || new Date().toISOString(),
+      });
       router.push(`/documents/${data.document.id}`);
-      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Import failed");
       setPending(null);

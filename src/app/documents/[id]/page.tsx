@@ -1,29 +1,14 @@
-import { notFound, redirect } from "next/navigation";
-import { DocumentShell } from "@/components/DocumentShell";
-import { getSessionUser } from "@/lib/auth";
-import { canRead, getDocumentAccess } from "@/lib/permissions";
+import { DocumentLoader } from "@/components/DocumentLoader";
 
 type Props = { params: Promise<{ id: string }> };
 
+/**
+ * Auth is enforced by middleware for /documents/*.
+ * Document body is loaded client-side via /api/documents/[id] so create/save
+ * and open hit the same Vercel serverless /tmp SQLite surface (SSR pages get
+ * a separate copy and used to 404 immediately after POST).
+ */
 export default async function DocumentPage({ params }: Props) {
-  const user = await getSessionUser();
-  if (!user) {
-    redirect("/login");
-  }
-
   const { id } = await params;
-  const { level, document } = await getDocumentAccess(id, user.id);
-  if (!document || !canRead(level)) {
-    notFound();
-  }
-
-  return (
-    <DocumentShell
-      documentId={document.id}
-      title={document.title}
-      content={document.content}
-      access={level}
-      ownerName={document.owner.name}
-    />
-  );
+  return <DocumentLoader documentId={id} />;
 }

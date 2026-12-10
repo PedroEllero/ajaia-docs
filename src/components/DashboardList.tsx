@@ -97,6 +97,12 @@ export function DashboardList({
     }
   }, []);
 
+  // Prefer API list over SSR: on Vercel, page SSR and /api/documents use separate
+  // /tmp SQLite copies, so SSR often misses docs created in this session.
+  useEffect(() => {
+    void runSearch(initialQ);
+  }, [initialQ, runSearch]);
+
   useEffect(() => {
     if (skipFirstSearch.current) {
       skipFirstSearch.current = false;

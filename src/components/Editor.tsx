@@ -4,6 +4,7 @@ import { EditorContent, Extension, useEditor, useEditorState } from "@tiptap/rea
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { patchDocumentCache } from "@/components/DocumentLoader";
 import { FontSize } from "@/lib/font-size-extension";
 import { AlertIcon, EyeIcon } from "./icons";
 import { Toolbar, type SaveStatus } from "./Toolbar";
@@ -143,18 +144,22 @@ export function Editor({ documentId, initialTitle, initialContent, access, owner
     setSaveState("saving");
     setError(null);
     try {
+      const title = latest.current.title.trim() || "Untitled document";
+      const content = latest.current.content;
       const res = await fetch(`/api/documents/${documentId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: latest.current.title.trim() || "Untitled document",
-          content: latest.current.content,
-        }),
+        body: JSON.stringify({ title, content }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || "Save failed");
       }
+      patchDocumentCache(documentId, {
+        title,
+        content,
+        updatedAt: data.document?.updatedAt || new Date().toISOString(),
+      });
       setSaveState(saveTimer.current ? "pending" : "saved");
     } catch (err) {
       setSaveState("error");
